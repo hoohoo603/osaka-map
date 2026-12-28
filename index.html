@@ -8,15 +8,107 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       background: #f4f6f8;
       color: #111827;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
     }
     header {
       background: linear-gradient(135deg, #1a73e8, #0f52ba);
       color: #fff;
-      padding: 1
+      padding: 16px 20px;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 800; }
+    header p { font-size: 0.8rem; opacity: 0.9; margin-top: 4px; }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+    }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #111827;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+    .btn.active { background: #0f52ba; color: #fff; border-color: #0f52ba; }
+    #status {
+      font-size: 0.8rem;
+      padding: 8px 16px;
+      background: #eef4ff;
+      color: #0f52ba;
+      font-weight: 700;
+    }
+    .wrap { padding: 14px 16px 28px; max-width: 900px; margin: 0 auto; }
+    #map {
+      height: 280px;
+      border-radius: 14px;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 14px;
+      background: #e5e7eb;
+    }
+    .day-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 10px;
+      margin: 12px 0 8px;
+    }
+    .stop-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .stop-time { font-size: 0.78rem; font-weight: 800; color: #1a73e8; }
+    .stop-name { font-size: 1rem; font-weight: 800; margin: 4px 0; }
+    .stop-meta { font-size: 0.82rem; color: #4b5563; margin-bottom: 10px; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .g-btn {
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-decoration: none;
+      color: #fff;
+    }
+    .g-transit { background: #1a73e8; }
+    .g-walk { background: #0f9d58; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>오사카 3박 4일 지도 (HTTPS GPS 지원)</h1>
+    <p>2026.12.29 ~ 2027.01.01 · 내 위치 추적 및 구글 지도 길찾기</p>
+  </header>
+  <div class="toolbar">
+    <button id="gps-btn" class="btn primary" onclick="toggleGPS()">내 위치 추적 켜기</button>
+    <button class="btn active" onclick="filterDay('all', this)">전체</button>
+    <button class="btn" onclick="filterDay(1, this)">DAY 1</button>
+    <button class="btn" onclick="filterDay(2, this)">DAY 2</button>
+    <button class="btn" onclick="filterDay(3, this)">DAY 3</button>
+    <button class="btn" onclick="filterDay(4, this)">DAY 4</button>
+  </div>
+  <div id="status">준비 완료 · '내 위치 추적 켜기'를 눌러 GPS를 확인하세요.</div>
+  <div class="wrap">
+    <div id="map"></div>
+    <div id="cards"></div>
+  </div>
 
+  <script>
+    const days = [
+      { day: 1, color: "#c95264", label: "DAY 1 | 12/29(화)", stops: [
+        { num: 1, time: "10:05", name: "간사이 국제공항", note: "난카이 공항급행 탑승", lat: 34.4320, lng: 135.2304, q: "Kansai International Airport Osaka" },
+        { num: 2, time: "13:00", name: "덴가차야역", note: "짐
