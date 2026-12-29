@@ -111,4 +111,132 @@
     const days = [
       { day: 1, color: "#c95264", label: "DAY 1 | 12/29(화)", stops: [
         { num: 1, time: "10:05", name: "간사이 국제공항", note: "난카이 공항급행 탑승", lat: 34.4320, lng: 135.2304, q: "Kansai International Airport Osaka" },
-        { num: 2, time: "13:00", name: "덴가차야역", note: "짐
+        { num: 2, time: "13:00", name: "덴가차야역", note: "짐 보관 및 점심", lat: 34.6368, lng: 135.4979, q: "Tengachaya Station Osaka" },
+        { num: 3, time: "14:00", name: "스미요시타이샤", note: "난카이 본선 보통 탑승", lat: 34.6126, lng: 135.4928, q: "Sumiyoshi Taisha Osaka" },
+        { num: 4, time: "17:00", name: "아베노 하루카스 300", note: "한카이 트램 이동", lat: 34.6463, lng: 135.5133, q: "Abeno Harukas 300 Osaka" },
+        { num: 5, time: "20:00", name: "다루마도조 초밥 덴노지점", note: "예약 방문", lat: 34.6461, lng: 135.5152, q: "大阪府大阪市阿倍野区松崎町2-3-53" }
+      ]},
+      { day: 2, color: "#3f8f5f", label: "DAY 2 | 12/30(수)", stops: [
+        { num: 1, time: "09:30", name: "덴노지공원", note: "아침 산책", lat: 34.6512, lng: 135.5096, q: "Tennoji Park Osaka" },
+        { num: 2, time: "12:10", name: "신세카이", note: "도보 약 8분", lat: 34.6525, lng: 135.5063, q: "Shinsekai Osaka" },
+        { num: 3, time: "14:40", name: "구로몬시장", note: "닛폰바시역 인근", lat: 34.6656, lng: 135.5066, q: "Kuromon Market Osaka" },
+        { num: 4, time: "16:00", name: "신사이바시 · 도톤보리", note: "쇼핑 및 크루즈", lat: 34.6687, lng: 135.5014, q: "Dotonbori Osaka" }
+      ]},
+      { day: 3, color: "#d48a28", label: "DAY 3 | 12/31(목)", stops: [
+        { num: 1, time: "종일", name: "유니버설 스튜디오 재팬 (USJ)", note: "익스프레스 4 일정", lat: 34.6654, lng: 135.4323, q: "Universal Studios Japan Osaka" },
+        { num: 2, time: "18:30", name: "후지규 야키니쿠", note: "오사카난바역 인근", lat: 34.6679, lng: 135.5025, q: "Fujigyu Yakiniku Namba Osaka" }
+      ]},
+      { day: 4, color: "#3b74b8", label: "DAY 4 | 01/01(금)", stops: [
+        { num: 1, time: "10:34", name: "덴가차야역 (라피트)", note: "공항 직통 탑승", lat: 34.6368, lng: 135.4979, q: "Tengachaya Station Osaka" },
+        { num: 2, time: "11:08", name: "간사이 국제공항", note: "14:00 출발편", lat: 34.4320, lng: 135.2304, q: "Kansai International Airport Osaka" }
+      ]}
+    ];
+
+    let map = null, layers = [], watchId = null, meMarker = null;
+
+    function initMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("map").innerHTML = "<div style='padding:20px;text-align:center;color:#4b5563;font-size:0.85rem;'>지도 서버 연결이 지연되고 있습니다.<br>아래 일정 카드의 구글 지도 길찾기 버튼은 바로 사용 가능합니다.</div>";
+        return;
+      }
+      map = L.map("map");
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+    }
+
+    function render(selectedDay) {
+      const box = document.getElementById("cards");
+      box.innerHTML = "";
+      if (map) {
+        layers.forEach(l => map.removeLayer(l));
+        layers = [];
+      }
+      const bounds = [];
+      const list = selectedDay === "all" ? days : days.filter(d => d.day === selectedDay);
+
+      list.forEach(d => {
+        const title = document.createElement("div");
+        title.className = "day-title";
+        title.style.background = d.color;
+        title.textContent = d.label;
+        box.appendChild(title);
+
+        if (map) {
+          const coords = d.stops.map(s => [s.lat, s.lng]);
+          bounds.push(...coords);
+          layers.push(L.polyline(coords, { color: d.color, weight: 4 }).addTo(map));
+        }
+
+        d.stops.forEach((s, idx) => {
+          if (map) {
+            const m = L.circleMarker([s.lat, s.lng], { radius: 8, color: "#fff", weight: 2, fillColor: d.color, fillOpacity: 1 }).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.note}`);
+            layers.push(m);
+          }
+          const origin = idx > 0 ? `&origin=${encodeURIComponent(d.stops[idx-1].q)}` : "";
+          const transit = `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(s.q)}&travelmode=transit`;
+          const walk = `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(s.q)}&travelmode=walking`;
+
+          const card = document.createElement("div");
+          card.className = "stop-card";
+          card.innerHTML = `
+            <div class="stop-time">${s.num}. ${s.time}</div>
+            <div class="stop-name">${s.name}</div>
+            <div class="stop-meta">${s.note}</div>
+            <div class="btn-row">
+              <a class="g-btn g-transit" href="${transit}" target="_blank" rel="noopener">구글 지도 대중교통</a>
+              <a class="g-btn g-walk" href="${walk}" target="_blank" rel="noopener">구글 지도 도보</a>
+            </div>`;
+          box.appendChild(card);
+        });
+      });
+      if (map && bounds.length) map.fitBounds(bounds, { padding: [25, 25] });
+    }
+
+    function filterDay(day, btn) {
+      document.querySelectorAll(".toolbar .btn").forEach(b => { if (b.id !== "gps-btn") b.classList.remove("active"); });
+      btn.classList.add("active");
+      render(day);
+    }
+
+    function toggleGPS() {
+      const btn = document.getElementById("gps-btn");
+      const status = document.getElementById("status");
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        btn.textContent = "내 위치 추적 켜기";
+        status.textContent = "위치 추적이 중지되었습니다.";
+        return;
+      }
+      if (!navigator.geolocation) {
+        status.textContent = "이 브라우저는 GPS를 지원하지 않습니다.";
+        return;
+      }
+      btn.textContent = "위치 추적 중...";
+      status.textContent = "GPS 신호를 찾는 중입니다...";
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const { latitude: lat, longitude: lng, accuracy: acc } = pos.coords;
+          status.textContent = `내 위치 갱신됨 (정확도 약 ${Math.round(acc)}m)`;
+          if (map) {
+            if (!meMarker) {
+              meMarker = L.circleMarker([lat, lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).addTo(map);
+            } else {
+              meMarker.setLatLng([lat, lng]);
+            }
+            map.setView([lat, lng], 15);
+          }
+        },
+        err => {
+          btn.textContent = "내 위치 추적 켜기";
+          watchId = null;
+          status.textContent = `GPS 오류: ${err.message}`;
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    render("all");
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" onload="initMap(); render('all');"></script>
+</body>
+</html>
